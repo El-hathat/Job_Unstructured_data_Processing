@@ -1,0 +1,51 @@
+version: "3"
+
+x-spark-worker: &spark-worker
+  image: apache/spark:latest
+  depends_on:
+    - spark-master
+  environment:
+    - SPARK_MODE=worker
+    - SPARK_MASTER_URL=spark://spark-master:7077
+  command: >
+    bash -c "bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077"
+  networks:
+    - spark-network
+  volumes:
+    - ./jobs:/opt/spark/jobs
+
+services:
+  spark-master:
+    image: apache/spark:latest
+    container_name: spark-master
+    command: >
+      bash -c "bin/spark-class org.apache.spark.deploy.master.Master"
+    environment:
+      - SPARK_MODE=master
+    ports:
+      - "8080:8080"  # Spark Web UI
+      - "7077:7077"  # Spark Master port
+    volumes:
+      - ./jobs:/opt/spark/jobs
+    networks:
+      - spark-network
+
+  spark-worker-1:
+    <<: *spark-worker
+    container_name: spark-worker-1
+
+  spark-worker-2:
+    <<: *spark-worker
+    container_name: spark-worker-2
+
+  spark-worker-3:
+    <<: *spark-worker
+    container_name: spark-worker-3
+
+  spark-worker-4:
+    <<: *spark-worker
+    container_name: spark-worker-4
+
+networks:
+  spark-network:
+    driver: bridge
